@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CRYPTO ROAM — Walk, Drive &amp; Fly Across Real America | 3D Crypto Explorer</title>
+    <meta
+      name="description"
+      content="Explore the real 3D United States — walk, bike, drive, ride Hyperloops, or fly past SpaceX, Googleplex, Microsoft, NYC, Grand Canyon & the Rockies while collecting BTC, ETH, XRP, ADA, SHIB, PEPE, FLOKI & DOGE."
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Real-World 3D USA Map Viewport -->
+    <div id="map"></div>
+
+    <!-- Atmospheric Weather & Effects Overlay (Snow, Rain, Hyperloop Warp, Rocket Plume, Pickups) -->
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- 3rd-Person Center Animated Character / Vehicle Canvas Rig -->
+    <div id="player-rig" class="player-rig">
+      <canvas id="player-canvas" class="player-canvas"></canvas>
+      <div id="player-label" class="player-label">WALKING</div>
+    </div>
+
+    <!-- Top-Left Live Location, GPS, Weather & Life Stats -->
+    <header class="hud-top-left">
+      <div class="location-card">
+        <div class="location-top">
+          <span id="location-name" class="location-name">GOOGLEPLEX · MOUNTAIN VIEW, CA</span>
+          <span id="weather-pill" class="weather-pill">☀️ 72°F · CLEAR</span>
+        </div>
+        <div class="gps-row">
+          <span id="gps-coords">37.4220° N, 122.0841° W</span>
+          <span>·</span>
+          <span id="distance-traveled">0.00 KM TRAVELED</span>
+        </div>
+        <div class="life-bars">
+          <div class="stat-pill">
+            <span class="stat-label">ENERGY</span>
+            <div class="stat-track"><div id="energy-bar" class="stat-fill energy" style="width: 96%"></div></div>
+            <span id="energy-val" class="stat-num">96%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">PASSPORT</span>
+            <span id="passport-count" class="stat-gold">1 / 10 HUBS</span>
+          </div>
+        </div>
+        <div id="milestone-row" class="gps-row" style="margin-top:6px;color:#38d9ff;font-weight:700">
+          🎯 NEXT MILESTONE: 0.10 KM → +2,500 DOGE
+        </div>
+      </div>
+
+      <!-- Live Profitable Route Radar -->
+      <div id="profit-radar" class="profit-radar">
+        <div class="radar-head">
+          <span>📈 HIGHEST PROFIT ROUTES</span>
+          <span id="radar-best-badge" class="radar-best-badge">BEST: NORTH</span>
+        </div>
+        <div id="radar-routes" class="radar-routes"></div>
+      </div>
+    </header>
+
+    <!-- Top-Right Multi-Currency Wealth Pill & Quick Action Buttons -->
+    <div class="hud-top-right">
+      <div class="wealth-card">
+        <div class="wealth-main">
+          <span class="wealth-caption">NET WORTH</span>
+          <span id="net-worth-val" class="wealth-value">$242,500</span>
+        </div>
+        <div class="currency-switch" role="group" aria-label="Display Currency">
+          <button class="curr-btn active" data-curr="USD">$ USD</button>
+          <button class="curr-btn" data-curr="GBP">£ GBP</button>
+          <button class="curr-btn" data-curr="INR">₹ INR</button>
+        </div>
+        <div class="btc-mini-row">
+          <span id="btc-balance-mini">₿ 2.5000 BTC</span>
+          <span id="fiat-balance-mini">💵 $5,000</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-map-hubs" class="action-chip" title="USA Fast-Travel & Search (M)">🗺️ USA MAP</button>
+        <button id="btn-wallet" class="action-chip" title="Crypto Portfolio & Exchange (B)">🪙 WALLET</button>
+        <button id="btn-shop" class="action-chip" title="Homes, Vehicles & Gear (P)">🏠 SHOP</button>
+        <button id="btn-sound" class="action-chip" title="Toggle Audio">🔇 SOUND</button>
+      </div>
+    </div>
+
+    <!-- Floating Live Crypto Ticker Bar (Bottom-Right above transport dock) -->
+    <div id="crypto-ticker" class="crypto-ticker"></div>
+
+    <!-- Bottom-Left Speedometer & Heading Compass -->
+    <div class="hud-bottom-left">
+      <div class="speed-display">
+        <span id="speed-num" class="speed-num">0</span>
+        <span class="speed-unit">KM/H</span>
+      </div>
+      <div class="speed-meta">
+        <span id="heading-label">N 000°</span>
+        <span id="altitude-label">ALT 0M</span>
+      </div>
+      <div class="speed-bar-track"><div id="speed-bar-fill" class="speed-bar-fill"></div></div>
+      <div class="speed-mult-row">
+        <span>SPEED BOOST</span>
+        <span id="speed-mult-val" class="speed-mult-val">1×</span>
+      </div>
+      <input id="speed-mult-slider" class="speed-mult-slider" type="range" min="1" max="50" step="1" value="1" title="Adjust speed multiplier (or press [ / ])" />
+    </div>
+
+    <!-- Bottom-Center 7-Mode Transport Dock -->
+    <nav id="transport-dock" class="transport-dock" aria-label="Transport Modes">
+      <button class="mode-btn active" data-mode="walk"><span class="m-key">1</span><span class="m-ico">🚶</span><span class="m-txt">Walk</span></button>
+      <button class="mode-btn" data-mode="bicycle"><span class="m-key">2</span><span class="m-ico">🚲</span><span class="m-txt">Bike</span></button>
+      <button class="mode-btn" data-mode="motorbike"><span class="m-key">3</span><span class="m-ico">🏍️</span><span class="m-txt">Moto</span></button>
+      <button class="mode-btn" data-mode="car"><span class="m-key">4</span><span class="m-ico">🚗</span><span class="m-txt">Car</span></button>
+      <button class="mode-btn" data-mode="train"><span class="m-key">5</span><span class="m-ico">🚆</span><span class="m-txt">Train</span></button>
+      <button class="mode-btn" data-mode="hyperloop"><span class="m-key">6</span><span class="m-ico">⚡</span><span class="m-txt">Hyperloop</span></button>
+      <button class="mode-btn" data-mode="flight"><span class="m-key">7</span><span class="m-ico">✈️</span><span class="m-txt">Flight</span></button>
+    </nav>
+
+    <!-- Bottom Hint -->
+    <div class="controls-hint">
+      WASD / ARROWS MOVE · SPACE AUTO-WALK · SHIFT BOOST · 1–7 TRANSPORT · M USA HUBS · B WALLET · P SHOP · G SKY
+    </div>
+
+    <!-- Center Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- MODAL DRAWER: USA Hubs, Search Any US Place & Landmark Passport -->
+    <aside id="drawer-hubs" class="drawer hidden">
+      <div class="drawer-header">
+        <div>
+          <h2>🇺🇸 EXPLORE REAL AMERICA</h2>
+          <p>Jump to iconic US landmarks or search any real US city/address</p>
+        </div>
+        <button class="close-drawer" data-close="drawer-hubs">✕</button>
+      </div>
+      <div class="search-bar">
+        <input id="us-search-input" type="text" placeholder="Search any US city, landmark, or address (e.g. Austin TX, Seattle)..." />
+        <button id="us-search-btn" class="primary-btn">GO</button>
+      </div>
+      <div class="drawer-row-between">
+        <span class="mini-heading">SIGNATURE US LANDMARKS &amp; PASSPORT STAMPS</span>
+        <button id="btn-time-cycle" class="mini-btn">☀️ TIME: NOON</button>
+      </div>
+      <div id="hubs-grid" class="hubs-grid"></div>
+    </aside>
+
+    <!-- MODAL DRAWER: 8 Real-Logo Crypto Wallet & USD/GBP/INR Exchange -->
+    <aside id="drawer-wallet" class="drawer hidden">
+      <div class="drawer-header">
+        <div>
+          <h2>🪙 CRYPTO PORTFOLIO &amp; EXCHANGE</h2>
+          <p>Collect BTC, ETH, XRP, ADA, SHIB, PEPE, FLOKI &amp; DOGE across the USA</p>
+        </div>
+        <button class="close-drawer" data-close="drawer-wallet">✕</button>
+      </div>
+      <div class="wallet-summary-bar">
+        <div>
+          <div class="mini-heading">FIAT CASH BALANCE</div>
+          <div id="wallet-fiat-big" class="big-num">$5,000</div>
+        </div>
+        <div>
+          <div class="mini-heading">CRYPTO PORTFOLIO VALUE</div>
+          <div id="wallet-crypto-big" class="big-num gold">$237,500</div>
+        </div>
+        <div>
+          <div class="mini-heading">DISPLAY CURRENCY</div>
+          <div class="currency-switch inline">
+            <button class="curr-btn active" data-curr="USD">$ USD</button>
+            <button class="curr-btn" data-curr="GBP">£ GBP</button>
+            <button class="curr-btn" data-curr="INR">₹ INR</button>
+          </div>
+        </div>
+      </div>
+      <div id="crypto-list" class="crypto-list"></div>
+    </aside>
+
+    <!-- MODAL DRAWER: Accommodations, Vehicles & Survival Gear Shop -->
+    <aside id="drawer-shop" class="drawer hidden">
+      <div class="drawer-header">
+        <div>
+          <h2>🏠 LIFE SHOP — HOMES, VEHICLES &amp; GEAR</h2>
+          <p>Pay with BTC or Fiat (USD / GBP / INR) to unlock transport &amp; own real-city homes</p>
+        </div>
+        <button class="close-drawer" data-close="drawer-shop">✕</button>
+      </div>
+      <div class="shop-tabs">
+        <button class="tab-btn active" data-tab="vehicles">🚗 VEHICLES</button>
+        <button class="tab-btn" data-tab="homes">🏡 ACCOMMODATION</button>
+        <button class="tab-btn" data-tab="gear">🎒 LIFE &amp; GEAR</button>
+        <label class="sandbox-toggle">
+          <input id="sandbox-checkbox" type="checkbox" />
+          <span>FREE-ROAM SANDBOX</span>
+        </label>
+      </div>
+      <div id="shop-grid" class="shop-grid"></div>
+    </aside>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
